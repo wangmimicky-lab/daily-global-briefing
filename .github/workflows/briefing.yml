@@ -1,0 +1,57 @@
+name: Daily Global Briefing
+
+on:
+  schedule:
+    # 北京时间 10:00 (UTC 02:00) 早报
+    - cron: "0 2 * * *"
+    # 北京时间 20:00 (UTC 12:00) 晚报
+    - cron: "0 12 * * *"
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: "期次（auto 按北京时间自动判断 / morning 早报 / evening 晚报）"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - morning
+          - evening
+
+permissions:
+  contents: write
+
+jobs:
+  generate-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Generate briefing with Gemini + Google Search
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          BRIEFING_EDITION: ${{ inputs.edition || 'auto' }}
+        run: python scripts/generate_briefing.py
+
+      - name: Commit and push updated briefing pages
+        run: |
+          git config user.name "Briefing Bot"
+          git config user.email "briefing-bot@users.noreply.github.com"
+          git add docs/
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "chore: publish briefing $(TZ='Asia/Shanghai' date '+%Y-%m-%d %H:%M CST')"
+            git push
+          fi
