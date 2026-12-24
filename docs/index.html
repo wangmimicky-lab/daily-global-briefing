@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>全球深度简报 · 往期书架</title>
+<style>
+  :root {
+    --bg: #FAF8F5; --surface: #FFFFFF; --surface-soft: #F3EFE8;
+    --text: #1F2328; --text-secondary: #4B5563; --muted: #6B7280;
+    --border: #E6E0D6; --accent: #9A2A2A; --shadow: 0 2px 12px rgba(25,20,15,0.04);
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+  }
+  [data-theme="dark"] {
+    --bg: #141619; --surface: #1C1F24; --surface-soft: #23272E;
+    --text: #E6E8EB; --text-secondary: #B8C0CC; --muted: #8B95A5;
+    --border: #2C313A; --accent: #E06C6C; --shadow: 0 2px 16px rgba(0,0,0,0.28);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); line-height: 1.85; }
+  .topbar { position: sticky; top: 0; z-index: 100; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+  .topbar-inner { max-width: 920px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; }
+  .brand-title { font-family: var(--font-serif); font-weight: 700; font-size: 1.05rem; letter-spacing: 0.06em; }
+  .brand-meta { font-size: 0.78rem; color: var(--muted); margin-left: 10px; }
+  .btn { appearance: none; border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); font-size: 0.78rem; padding: 6px 12px; border-radius: 999px; cursor: pointer; font-family: inherit; }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .shelf-wrap { max-width: 920px; margin: 0 auto; padding: 36px 20px 80px; }
+  .masthead { border-bottom: 2px solid var(--text); padding-bottom: 24px; margin-bottom: 32px; }
+  .edition-kicker { display: inline-block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.12em; color: var(--accent); margin-bottom: 8px; }
+  .masthead h1 { font-family: var(--font-serif); font-size: 2rem; line-height: 1.28; margin: 0 0 12px; }
+  .masthead-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.84rem; color: var(--muted); }
+  .hero-issue { background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--accent); border-radius: 14px; padding: 28px 30px; box-shadow: var(--shadow); margin-bottom: 36px; }
+  .hero-issue h2 { font-family: var(--font-serif); font-size: 1.65rem; line-height: 1.38; margin: 4px 0 14px; }
+  .hero-issue h2 a { color: inherit; text-decoration: none; }
+  .hero-issue h2 a:hover { color: var(--accent); }
+  .hero-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .metric-pill { font-size: 0.74rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--surface-soft); color: var(--text-secondary); }
+  .read-btn { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 999px; font-size: 0.9rem; font-weight: 600; }
+  .read-btn:hover { opacity: 0.9; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; border-bottom: 1px solid var(--border); padding-bottom: 10px; margin: 40px 0 20px; }
+  .section-head h2 { font-family: var(--font-serif); font-size: 1.35rem; margin: 0; }
+  .section-hint { font-size: 0.8rem; color: var(--muted); }
+  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border); font-size: 0.8rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <span class="brand-title">全球深度简报</span>
+        <span class="brand-meta">每天 10:00 · 20:00 自动更新</span>
+      </div>
+      <button class="btn" id="toggle-theme">深色模式</button>
+    </div>
+  </header>
+
+  <main class="shelf-wrap">
+    <section class="masthead">
+      <span class="edition-kicker">PERSONAL EDITORIAL BRIEFING</span>
+      <h1>远离算法噪音，每天两次读懂全球大事</h1>
+      <div class="masthead-meta">
+        <span>🌐 国际局势 · 财经 · 科技/AI · 中国时政 · 体育</span>
+        <span>⏱ 每期约 25–30 分钟深度阅读</span>
+      </div>
+    </section>
+
+    <section class="hero-issue">
+      <div class="edition-kicker">最新一期 · 2026-12-23 早报</div>
+      <h2><a href="issues/2026-12-23_morning.html">波斯湾骤然升温、美国立法锁死算力出口、NBA 130亿美元落子拉斯维加斯</a></h2>
+      <div class="hero-tags">
+        <span class="metric-pill">布伦特原油 $93+</span>
+        <span class="metric-pill">众议院 331–0</span>
+        <span class="metric-pill">Opus 5.6 登顶</span>
+        <span class="metric-pill">岁末救灾与安全</span>
+        <span class="metric-pill">$130 亿天价扩军</span>
+      </div>
+      <a class="read-btn" href="issues/2026-12-23_morning.html">立即阅读本期（约 30 分钟） →</a>
+    </section>
+
+    <div class="section-head">
+      <h2>往期归档</h2>
+      <span class="section-hint">共 1 期</span>
+    </div>
+    <p style="color:var(--muted);font-size:0.9rem;">后续每天 10:00 与 20:00 自动归档的往期简报都会按时间倒序陈列在这里。</p>
+
+    <footer>
+      <span>由 GitHub Actions + Gemini API 自动驱动，电脑关机亦准时更新</span>
+      <span>建议手机浏览器收藏本页</span>
+    </footer>
+  </main>
+
+<script>
+  const savedTheme = localStorage.getItem('briefing-theme');
+  if (savedTheme) {
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('toggle-theme').textContent = savedTheme === 'dark' ? '纸质模式' : '深色模式';
+  }
+  document.getElementById('toggle-theme').addEventListener('click', (e) => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'paper' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('briefing-theme', next);
+    e.target.textContent = next === 'dark' ? '纸质模式' : '深色模式';
+  });
+</script>
+</body>
+</html>
