@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.request
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -210,6 +211,14 @@ def extract_json_object(raw_text: str) -> dict[str, Any]:
     return json.loads(text)
 
 
+FALLBACK_WRITER_MODELS = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-3.6-flash",
+]
+
+
 def call_gemini_writer(now_cst: dt.datetime, edition_cn: str, dossier: str, writer_model: str) -> dict[str, Any]:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
@@ -219,18 +228,32 @@ def call_gemini_writer(now_cst: dt.datetime, edition_cn: str, dossier: str, writ
     from google.genai import types
 
     client = genai.Client(api_key=api_key)
-    print(f"[Stage 2/2] Writing deep editorial JSON via {writer_model} (free tier)...")
-    writer_resp = client.models.generate_content(
-        model=writer_model,
-        contents=build_writer_prompt(now_cst, edition_cn, dossier),
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.35,
-        ),
-    )
-    if not writer_resp.text:
-        raise RuntimeError("Gemini writer returned an empty response.")
-    return extract_json_object(writer_resp.text)
+    prompt = build_writer_prompt(now_cst, edition_cn, dossier)
+
+    candidates = [writer_model] + [m for m in FALLBACK_WRITER_MODELS if m != writer_model]
+    last_err: Exception | None = None
+
+    for model_name in candidates:
+        for attempt in range(1, 3):
+            try:
+                print(f"[Stage 2/2] Writing deep editorial JSON via {model_name} (attempt {attempt}/2)...")
+                writer_resp = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        temperature=0.35,
+                    ),
+                )
+                if not writer_resp.text:
+                    raise RuntimeError(f"{model_name} returned an empty response.")
+                return extract_json_object(writer_resp.text)
+            except Exception as exc:
+                last_err = exc
+                print(f"  [warn] {model_name} attempt {attempt} failed: {exc}")
+                if attempt == 1:
+                    time.sleep(8)
+    raise RuntimeError(f"All Gemini writer models failed. Last error: {last_err}")
 
 
 def load_issues_index() -> list[dict[str, Any]]:
