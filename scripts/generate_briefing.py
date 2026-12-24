@@ -190,7 +190,7 @@ def main() -> int:
     if args.from_json:
         briefing = json.loads(args.from_json.read_text(encoding="utf-8"))
     else:
-        model = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash").strip() or "gemini-2.5-flash"
+        model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
         prompt = build_prompt(now_cst, edition_cn)
         print(f"Calling Gemini ({model}) with Google Search for {date_str} {edition_cn}...")
         briefing = call_gemini(prompt, model)
