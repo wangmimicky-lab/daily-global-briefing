@@ -1,16 +1,20 @@
-"""Generate a twice-daily global briefing using a two-stage free-tier Gemini pipeline:
-Stage 1: gemini-2.5-flash-lite + Google Search grounding (free tier: 1.5K RPD search)
-Stage 2: gemini-3.5-flash-lite editorial deep-dive writer (free tier: 500 RPD, strict JSON)
+"""Generate a twice-daily global briefing using 100% free-tier infrastructure:
+Stage 1: Live RSS ingestion from top global & Chinese newsrooms (zero cost, no API quota)
+Stage 2: gemini-3.5-flash-lite editorial synthesis (free tier: 500 RPD, strict JSON)
 """
 
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import datetime as dt
+import html
 import json
 import os
 import re
 import sys
+import urllib.request
+import xml.etree.ElementTree as ET
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +27,34 @@ ISSUES_JSON = DOCS_DIR / "issues.json"
 
 CST = dt.timezone(dt.timedelta(hours=8))
 
+RSS_SOURCES: dict[str, list[tuple[str, str]]] = {
+    "国际局势 (World)": [
+        ("BBC World", "https://feeds.bbci.co.uk/news/world/rss.xml"),
+        ("Google News World", "https://news.google.com/rss/headlines/section/topic/WORLD?hl=en-US&gl=US&ceid=US:en"),
+        ("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml"),
+    ],
+    "财经 (Finance & Markets)": [
+        ("CNBC Top News", "https://www.cnbc.com/id/100003114/device/rss/rss.html"),
+        ("Google News Business", "https://news.google.com/rss/headlines/section/topic/BUSINESS?hl=en-US&gl=US&ceid=US:en"),
+        ("BBC Business", "https://feeds.bbci.co.uk/news/business/rss.xml"),
+    ],
+    "科技/AI (Tech & AI)": [
+        ("TechCrunch", "https://techcrunch.com/feed/"),
+        ("The Verge", "https://www.theverge.com/rss/index.xml"),
+        ("Google News Tech", "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-US&gl=US&ceid=US:en"),
+    ],
+    "中国时政 (China Current Affairs)": [
+        ("Google News 中文头条", "https://news.google.com/rss?hl=zh-CN&gl=CN&ceid=CN:zh-Hans"),
+        ("Google News 中国时政", "https://news.google.com/rss/search?q=%E4%B8%AD%E5%9B%BD+%E6%97%B6%E6%94%BF+%E6%94%BF%E7%AD%96+when:1d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans"),
+        ("BBC 中文", "https://feeds.bbci.co.uk/zhongwen/simp/rss.xml"),
+    ],
+    "体育 (Sports)": [
+        ("ESPN Top", "https://www.espn.com/espn/rss/news"),
+        ("BBC Sport", "https://feeds.bbci.co.uk/sport/rss.xml"),
+        ("Google News Sports", "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-US&gl=US&ceid=US:en"),
+    ],
+}
+
 
 def detect_edition(now_cst: dt.datetime, override: str = "auto") -> tuple[str, str]:
     if override == "morning":
@@ -34,49 +66,103 @@ def detect_edition(now_cst: dt.datetime, override: str = "auto") -> tuple[str, s
     return "evening", "晚报"
 
 
-def build_research_prompt(now_cst: dt.datetime, edition_cn: str) -> str:
-    date_str = now_cst.strftime("%Y年%m月%d日")
-    time_str = now_cst.strftime("%H:%M")
-    window_hint = (
-        "过去 14–24 小时及隔夜全球重要新闻" if edition_cn == "早报" else "今日白天至晚间亚欧及全球最新重要新闻"
+def _strip_html(text: str) -> str:
+    clean = re.sub(r"<[^>]+>", " ", text or "")
+    clean = html.unescape(clean)
+    return re.sub(r"\s+", " ", clean).strip()
+
+
+def _fetch_one_feed(source_name: str, url: str, limit: int = 8) -> list[str]:
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "Mozilla/5.0 (compatible; DailyGlobalBriefingBot/1.0)"},
     )
-    return f"""现在是北京时间 {date_str} {time_str}。请使用 Google Search 实时检索{window_hint}，为以下五大领域整理一份详实、准确、包含具体日期/人物/机构/关键数字与事件背景的中文新闻素材简报：
+    try:
+        with urllib.request.urlopen(req, timeout=12) as resp:
+            raw = resp.read()
+    except Exception as exc:
+        print(f"  [warn] failed to fetch {source_name}: {exc}")
+        return []
 
-1. 国际局势（重大地缘冲突、外交访问、安全与贸易政策）
-2. 财经（全球股市与债市波动、大宗商品/原油/黄金、央行政策与核心宏观数据）
-3. 科技/AI（前沿模型发布、芯片与算力监管、头部科技公司动态与行业趋势）
-4. 中国时政（高层会议与政策、外交、重大民生/应急事件与宏观经济数据）
-5. 体育（NBA、足球五大联赛/杯赛、NFL、网球/综合体育重磅赛果与商业大事件）
+    try:
+        root = ET.fromstring(raw)
+    except ET.ParseError as exc:
+        print(f"  [warn] failed to parse XML from {source_name}: {exc}")
+        return []
 
-要求：
-- 每个领域至少整理 3–4 条最近 24 小时内真实发生的最新事件；
-- 对其中最具全球或长期影响力的 3 个头号事件，额外多提供背景脉络、各方立场与关键数据；
-- 严格基于搜索结果，不编造任何日期、数字或引述。
-"""
+    items: list[str] = []
+    # Support both RSS (<item>) and Atom (<entry>)
+    entries = root.findall(".//item")
+    if not entries:
+        entries = root.findall(".//{http://www.w3.org/2005/Atom}entry")
+
+    for entry in entries[:limit]:
+        title = ""
+        desc = ""
+        pub = ""
+        for child in entry:
+            tag = child.tag.split("}")[-1].lower()
+            val = (child.text or "").strip()
+            if tag == "title" and not title:
+                title = _strip_html(val)
+            elif tag in ("description", "summary", "content") and not desc:
+                desc = _strip_html(val)[:260]
+            elif tag in ("pubdate", "published", "updated") and not pub:
+                pub = val[:32]
+        if title:
+            line = f"- [{source_name}] {title}"
+            if pub:
+                line += f" ({pub})"
+            if desc and desc.lower() != title.lower():
+                line += f"\n  摘要: {desc}"
+            items.append(line)
+    return items
+
+
+def fetch_live_rss_dossier() -> str:
+    print("[Stage 1/2] Fetching live RSS news feeds across 5 domains...")
+    sections: list[str] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
+        futures: dict[tuple[str, str], concurrent.futures.Future[list[str]]] = {}
+        for category, feeds in RSS_SOURCES.items():
+            for name, url in feeds:
+                futures[(category, name)] = pool.submit(_fetch_one_feed, name, url, 7)
+
+        for category, feeds in RSS_SOURCES.items():
+            cat_lines: list[str] = [f"### {category}"]
+            for name, _ in feeds:
+                cat_lines.extend(futures[(category, name)].result())
+            sections.append("\n".join(cat_lines))
+
+    dossier = "\n\n".join(sections)
+    print(f"[Stage 1/2] Collected {len(dossier)} chars from live RSS feeds.")
+    if len(dossier) < 500:
+        raise RuntimeError("Live RSS ingestion returned too little content.")
+    return dossier
 
 
 def build_writer_prompt(now_cst: dt.datetime, edition_cn: str, research_dossier: str) -> str:
     date_str = now_cst.strftime("%Y年%m月%d日")
     time_str = now_cst.strftime("%H:%M")
     return f"""你是一名资深国际新闻主编（风格参考《经济学人》与《金融时报》中文深度简报）。
-现在是北京时间 {date_str} {time_str}，请完全基于下面提供的实时检索素材，撰写一期约 25–30 分钟深度阅读体量（总计约 4500–5500 字中文）的《全球深度简报 · {edition_cn}》。
+现在是北京时间 {date_str} {time_str}，请基于下方刚刚从全球主流媒体抓取的实时新闻素材，撰写一期约 25–30 分钟深度阅读体量（总计约 4500–5500 字中文）的《全球深度简报 · {edition_cn}》。
 
 要求：
-1. 严格忠于下方素材中的事实、日期与数字，严禁凭空编造未出现的数据。
-2. 深度专题（deep_dives）挑选本期最具全球或长期影响力的 3 个核心事件，每篇都要有扎实的数据、前因后果脉络、深层连锁反应与后续观察点。
-3. 五大领域分版要闻（domains）覆盖 world / finance / tech / china / sports，每个领域提供 2–4 条重要新闻，每条配 1–2 段清晰深入的中文解读，言之有物、不写空话套话。
+1. 严格忠于下方素材中的最新新闻事实，结合你扎实的地缘政治、宏观经济、科技产业与体育背景知识，把每条重要事件的前因后果、深层逻辑和影响讲透，但绝不编造素材中不存在的具体新闻事件或虚假数据。
+2. 深度专题（deep_dives）挑选本期最具全球或长期影响力的 3 个核心事件，每篇都要包含：核心提炼、2 段核心事实、2–3 条背景脉络、2–3 条深层连锁反应、以及未来 24–72 小时的具体观察点。
+3. 五大领域分版要闻（domains）覆盖 world / finance / tech / china / sports，每个领域提供 3 条重要新闻，每条配 1–2 段清晰深入的中文解读，言之有物、避免空话套话。
 4. 只输出一个合法的 JSON 对象，严格遵循以下 Schema：
 
 {{
   "headline": "本期总标题（串联 2–3 个头号大事，32 字以内）",
-  "window_label": "覆盖时间窗口，例如：{date_str} {edition_cn}（北京时间）",
+  "window_label": "{date_str} {edition_cn} · 过去 12–24 小时全球动态（北京时间）",
   "radar": [
     {{
       "domain": "world | finance | tech | china | sports（五个领域各一条，按此顺序）",
-      "metric": "核心数字或短标签（如：布伦特原油 $93+）",
+      "metric": "核心数字或短标签（如：美联储决议 / 10字以内）",
       "title": "一句话核心标题（24字以内）",
       "summary": "一句话核心影响（36字以内）",
-      "target": "#deep-1 或 #deep-2 或 #deep-3 或 #sec-china 等对应锚点"
+      "target": "#deep-1 或 #deep-2 或 #deep-3 或 #sec-china 或 #sec-sports"
     }}
   ],
   "deep_dives": [
@@ -106,7 +192,7 @@ def build_writer_prompt(now_cst: dt.datetime, edition_cn: str, research_dossier:
 }}
 
 ---
-以下是刚刚实时检索到的最新新闻素材：
+以下是刚刚实时抓取的五大领域新闻素材：
 {research_dossier}
 """
 
@@ -124,12 +210,7 @@ def extract_json_object(raw_text: str) -> dict[str, Any]:
     return json.loads(text)
 
 
-def call_two_stage_gemini(
-    now_cst: dt.datetime,
-    edition_cn: str,
-    search_model: str,
-    writer_model: str,
-) -> dict[str, Any]:
+def call_gemini_writer(now_cst: dt.datetime, edition_cn: str, dossier: str, writer_model: str) -> dict[str, Any]:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("Missing GEMINI_API_KEY environment variable.")
@@ -138,22 +219,7 @@ def call_two_stage_gemini(
     from google.genai import types
 
     client = genai.Client(api_key=api_key)
-
-    print(f"[Stage 1/2] Gathering live news via {search_model} + Google Search...")
-    research_resp = client.models.generate_content(
-        model=search_model,
-        contents=build_research_prompt(now_cst, edition_cn),
-        config=types.GenerateContentConfig(
-            tools=[types.Tool(google_search=types.GoogleSearch())],
-            temperature=0.2,
-        ),
-    )
-    dossier = (research_resp.text or "").strip()
-    if not dossier:
-        raise RuntimeError("Stage 1 search returned an empty dossier.")
-    print(f"[Stage 1/2] Collected {len(dossier)} chars of grounded news notes.")
-
-    print(f"[Stage 2/2] Writing deep editorial JSON via {writer_model}...")
+    print(f"[Stage 2/2] Writing deep editorial JSON via {writer_model} (free tier)...")
     writer_resp = client.models.generate_content(
         model=writer_model,
         contents=build_writer_prompt(now_cst, edition_cn, dossier),
@@ -163,7 +229,7 @@ def call_two_stage_gemini(
         ),
     )
     if not writer_resp.text:
-        raise RuntimeError("Stage 2 writer returned an empty response.")
+        raise RuntimeError("Gemini writer returned an empty response.")
     return extract_json_object(writer_resp.text)
 
 
@@ -226,9 +292,9 @@ def main() -> int:
     if args.from_json:
         briefing = json.loads(args.from_json.read_text(encoding="utf-8"))
     else:
-        search_model = os.environ.get("GEMINI_SEARCH_MODEL", "gemini-2.5-flash-lite").strip() or "gemini-2.5-flash-lite"
         writer_model = os.environ.get("GEMINI_WRITER_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
-        briefing = call_two_stage_gemini(now_cst, edition_cn, search_model, writer_model)
+        dossier = fetch_live_rss_dossier()
+        briefing = call_gemini_writer(now_cst, edition_cn, dossier, writer_model)
 
     out_path = save_issue_and_rebuild_index(briefing, meta)
     print(f"Published: {out_path}")
