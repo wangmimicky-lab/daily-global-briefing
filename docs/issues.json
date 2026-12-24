@@ -1,5 +1,21 @@
 [
   {
+    "id": "2026-12-25_morning",
+    "date": "2026-12-25",
+    "edition": "morning",
+    "edition_cn": "早报",
+    "filename": "2026-12-25_morning.html",
+    "headline": "全球节日脆弱停火与地缘供应链博弈交织，AI监管风暴冲击跨国巨头",
+    "tags": [
+      "圣诞临时停火",
+      "美中贸易延期",
+      "Meta荷兰禁售",
+      "京冀轨道交通",
+      "大学体育法案"
+    ],
+    "sort_key": "2026-12-25_1"
+  },
+  {
     "id": "2026-12-24_morning",
     "date": "2026-12-24",
     "edition": "morning",
