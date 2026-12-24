@@ -1,4 +1,7 @@
-"""Generate a twice-daily global briefing using Gemini API + Google Search grounding."""
+"""Generate a twice-daily global briefing using a two-stage free-tier Gemini pipeline:
+Stage 1: gemini-2.5-flash-lite + Google Search grounding (free tier: 1.5K RPD search)
+Stage 2: gemini-3.5-flash-lite editorial deep-dive writer (free tier: 500 RPD, strict JSON)
+"""
 
 from __future__ import annotations
 
@@ -31,24 +34,42 @@ def detect_edition(now_cst: dt.datetime, override: str = "auto") -> tuple[str, s
     return "evening", "晚报"
 
 
-def build_prompt(now_cst: dt.datetime, edition_cn: str) -> str:
+def build_research_prompt(now_cst: dt.datetime, edition_cn: str) -> str:
     date_str = now_cst.strftime("%Y年%m月%d日")
     time_str = now_cst.strftime("%H:%M")
     window_hint = (
-        "过去 14 小时及隔夜全球重要动态" if edition_cn == "早报" else "今日白天至晚间亚欧及全球最新重要动态"
+        "过去 14–24 小时及隔夜全球重要新闻" if edition_cn == "早报" else "今日白天至晚间亚欧及全球最新重要新闻"
     )
-    return f"""你是一名资深国际新闻主编。现在是北京时间 {date_str} {time_str}，请使用 Google Search 实时检索{window_hint}，为用户撰写一期约 25–30 分钟深度阅读体量（总计约 4500–5500 字中文）的《全球深度简报 · {edition_cn}》。
+    return f"""现在是北京时间 {date_str} {time_str}。请使用 Google Search 实时检索{window_hint}，为以下五大领域整理一份详实、准确、包含具体日期/人物/机构/关键数字与事件背景的中文新闻素材简报：
+
+1. 国际局势（重大地缘冲突、外交访问、安全与贸易政策）
+2. 财经（全球股市与债市波动、大宗商品/原油/黄金、央行政策与核心宏观数据）
+3. 科技/AI（前沿模型发布、芯片与算力监管、头部科技公司动态与行业趋势）
+4. 中国时政（高层会议与政策、外交、重大民生/应急事件与宏观经济数据）
+5. 体育（NBA、足球五大联赛/杯赛、NFL、网球/综合体育重磅赛果与商业大事件）
 
 要求：
-1. 必须覆盖五大领域：国际局势（world）、财经（finance）、科技/AI（tech）、中国时政（china）、体育（sports）。
-2. 所有新闻必须是最近 24 小时内真实发生的最新事件，严格核实事实、人物与数据，严禁编造或使用过时旧闻。
-3. 深度专题（deep_dives）挑选本期最具全球或长期影响力的 3 个核心事件，每篇都要有扎实的数据、前因后果脉络、深层连锁反应与后续观察点。
-4. 五大领域分版要闻（domains）每个领域提供 2–4 条重要新闻，每条配 1–2 段清晰深入的中文解读，不写空话套话。
-5. 只输出一个合法的 JSON 对象（不要包含任何 JSON 之外的解释文字），严格遵循以下 Schema：
+- 每个领域至少整理 3–4 条最近 24 小时内真实发生的最新事件；
+- 对其中最具全球或长期影响力的 3 个头号事件，额外多提供背景脉络、各方立场与关键数据；
+- 严格基于搜索结果，不编造任何日期、数字或引述。
+"""
+
+
+def build_writer_prompt(now_cst: dt.datetime, edition_cn: str, research_dossier: str) -> str:
+    date_str = now_cst.strftime("%Y年%m月%d日")
+    time_str = now_cst.strftime("%H:%M")
+    return f"""你是一名资深国际新闻主编（风格参考《经济学人》与《金融时报》中文深度简报）。
+现在是北京时间 {date_str} {time_str}，请完全基于下面提供的实时检索素材，撰写一期约 25–30 分钟深度阅读体量（总计约 4500–5500 字中文）的《全球深度简报 · {edition_cn}》。
+
+要求：
+1. 严格忠于下方素材中的事实、日期与数字，严禁凭空编造未出现的数据。
+2. 深度专题（deep_dives）挑选本期最具全球或长期影响力的 3 个核心事件，每篇都要有扎实的数据、前因后果脉络、深层连锁反应与后续观察点。
+3. 五大领域分版要闻（domains）覆盖 world / finance / tech / china / sports，每个领域提供 2–4 条重要新闻，每条配 1–2 段清晰深入的中文解读，言之有物、不写空话套话。
+4. 只输出一个合法的 JSON 对象，严格遵循以下 Schema：
 
 {{
-  "headline": "本期总标题（串联 2–3 个头号大事，30 字以内）",
-  "window_label": "覆盖时间窗口，例如：2026年12月22日 20:00 – 12月23日 10:00（北京时间）",
+  "headline": "本期总标题（串联 2–3 个头号大事，32 字以内）",
+  "window_label": "覆盖时间窗口，例如：{date_str} {edition_cn}（北京时间）",
   "radar": [
     {{
       "domain": "world | finance | tech | china | sports（五个领域各一条，按此顺序）",
@@ -71,21 +92,11 @@ def build_prompt(now_cst: dt.datetime, edition_cn: str) -> str:
     }}
   ],
   "domains": {{
-    "world": [
-      {{"title": "新闻标题", "paragraphs": ["事实与细节段", "背景或影响分析段"]}}
-    ],
-    "finance": [
-      {{"title": "新闻标题", "paragraphs": ["事实与细节段", "影响分析段"]}}
-    ],
-    "tech": [
-      {{"title": "新闻标题", "paragraphs": ["事实与细节段", "影响分析段"]}}
-    ],
-    "china": [
-      {{"title": "新闻标题", "paragraphs": ["事实与细节段", "政策或意义解读段"]}}
-    ],
-    "sports": [
-      {{"title": "新闻标题", "paragraphs": ["核心赛果或重磅动态", "背景与格局影响"]}}
-    ]
+    "world": [{{"title": "新闻标题", "paragraphs": ["事实与细节段", "背景或影响分析段"]}}],
+    "finance": [{{"title": "新闻标题", "paragraphs": ["事实与细节段", "影响分析段"]}}],
+    "tech": [{{"title": "新闻标题", "paragraphs": ["事实与细节段", "影响分析段"]}}],
+    "china": [{{"title": "新闻标题", "paragraphs": ["事实与细节段", "政策或意义解读段"]}}],
+    "sports": [{{"title": "新闻标题", "paragraphs": ["核心赛果或重磅动态", "背景与格局影响"]}}]
   }},
   "next_preview": [
     {{"title": "前瞻主线1", "detail": "接下来 10–14 小时值得盯紧的事件节点"}},
@@ -93,6 +104,10 @@ def build_prompt(now_cst: dt.datetime, edition_cn: str) -> str:
     {{"title": "前瞻主线3", "detail": "具体说明"}}
   ]
 }}
+
+---
+以下是刚刚实时检索到的最新新闻素材：
+{research_dossier}
 """
 
 
@@ -109,7 +124,12 @@ def extract_json_object(raw_text: str) -> dict[str, Any]:
     return json.loads(text)
 
 
-def call_gemini(prompt: str, model: str) -> dict[str, Any]:
+def call_two_stage_gemini(
+    now_cst: dt.datetime,
+    edition_cn: str,
+    search_model: str,
+    writer_model: str,
+) -> dict[str, Any]:
     api_key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("Missing GEMINI_API_KEY environment variable.")
@@ -118,17 +138,33 @@ def call_gemini(prompt: str, model: str) -> dict[str, Any]:
     from google.genai import types
 
     client = genai.Client(api_key=api_key)
-    response = client.models.generate_content(
-        model=model,
-        contents=prompt,
+
+    print(f"[Stage 1/2] Gathering live news via {search_model} + Google Search...")
+    research_resp = client.models.generate_content(
+        model=search_model,
+        contents=build_research_prompt(now_cst, edition_cn),
         config=types.GenerateContentConfig(
             tools=[types.Tool(google_search=types.GoogleSearch())],
-            temperature=0.3,
+            temperature=0.2,
         ),
     )
-    if not response.text:
-        raise RuntimeError("Gemini returned an empty response.")
-    return extract_json_object(response.text)
+    dossier = (research_resp.text or "").strip()
+    if not dossier:
+        raise RuntimeError("Stage 1 search returned an empty dossier.")
+    print(f"[Stage 1/2] Collected {len(dossier)} chars of grounded news notes.")
+
+    print(f"[Stage 2/2] Writing deep editorial JSON via {writer_model}...")
+    writer_resp = client.models.generate_content(
+        model=writer_model,
+        contents=build_writer_prompt(now_cst, edition_cn, dossier),
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            temperature=0.35,
+        ),
+    )
+    if not writer_resp.text:
+        raise RuntimeError("Stage 2 writer returned an empty response.")
+    return extract_json_object(writer_resp.text)
 
 
 def load_issues_index() -> list[dict[str, Any]]:
@@ -190,10 +226,9 @@ def main() -> int:
     if args.from_json:
         briefing = json.loads(args.from_json.read_text(encoding="utf-8"))
     else:
-        model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
-        prompt = build_prompt(now_cst, edition_cn)
-        print(f"Calling Gemini ({model}) with Google Search for {date_str} {edition_cn}...")
-        briefing = call_gemini(prompt, model)
+        search_model = os.environ.get("GEMINI_SEARCH_MODEL", "gemini-2.5-flash-lite").strip() or "gemini-2.5-flash-lite"
+        writer_model = os.environ.get("GEMINI_WRITER_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
+        briefing = call_two_stage_gemini(now_cst, edition_cn, search_model, writer_model)
 
     out_path = save_issue_and_rebuild_index(briefing, meta)
     print(f"Published: {out_path}")
