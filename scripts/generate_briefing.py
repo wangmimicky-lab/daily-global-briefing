@@ -297,7 +297,7 @@ def main() -> int:
     parser.add_argument("--rebuild-index", action="store_true", help="Only rebuild docs/index.html from docs/issues.json.")
     parser.add_argument("--from-json", type=Path, help="Render an issue from a local JSON file instead of calling Gemini.")
     parser.add_argument("--date", type=str, help="Override YYYY-MM-DD date (CST).")
-    parser.add_argument("--edition", choices=["auto", "morning", "evening"], default=os.environ.get("BRIEFING_EDITION", "auto"))
+    parser.add_argument("--edition", choices=["auto", "morning", "evening"], default=os.environ.get("BRIEFING_EDITION", "auto").strip() or "auto")
     args = parser.parse_args()
 
     if args.rebuild_index:
@@ -308,8 +308,14 @@ def main() -> int:
         return 0
 
     now_cst = dt.datetime.now(CST)
-    date_str = args.date or now_cst.strftime("%Y-%m-%d")
     edition, edition_cn = detect_edition(now_cst, args.edition)
+    if args.date:
+        date_str = args.date
+    elif edition == "evening" and now_cst.hour < 6:
+        # If GitHub Actions delayed the 19:37 evening cron past midnight, keep yesterday's date.
+        date_str = (now_cst - dt.timedelta(days=1)).strftime("%Y-%m-%d")
+    else:
+        date_str = now_cst.strftime("%Y-%m-%d")
     meta = {"date": date_str, "edition": edition, "edition_cn": edition_cn}
 
     if args.from_json:
