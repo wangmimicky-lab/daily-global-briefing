@@ -1,5 +1,21 @@
 [
   {
+    "id": "2026-12-25_evening",
+    "date": "2026-12-25",
+    "edition": "evening",
+    "edition_cn": "晚报",
+    "filename": "2026-12-25_evening.html",
+    "headline": "全球地缘博弈升级：美芯片法案引发贸易战忧虑，俄芬边境冲突加剧",
+    "tags": [
+      "俄芬边境冲突",
+      "芯片贸易战",
+      "AI监管风暴",
+      "稳市政策",
+      "NBA续约"
+    ],
+    "sort_key": "2026-12-25_2"
+  },
+  {
     "id": "2026-12-25_morning",
     "date": "2026-12-25",
     "edition": "morning",
