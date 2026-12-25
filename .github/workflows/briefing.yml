@@ -2,10 +2,10 @@ name: Daily Global Briefing
 
 on:
   schedule:
-    # 北京时间 10:00 (UTC 02:00) 早报
-    - cron: "0 2 * * *"
-    # 北京时间 20:00 (UTC 12:00) 晚报
-    - cron: "0 12 * * *"
+    # 北京时间 09:37 (UTC 01:37) 早报（避开整点拥堵，提前准备）
+    - cron: "37 1 * * *"
+    # 北京时间 19:37 (UTC 11:37) 晚报（避开整点拥堵，提前准备）
+    - cron: "37 11 * * *"
   workflow_dispatch:
     inputs:
       edition:
@@ -41,7 +41,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_WRITER_MODEL: ${{ vars.GEMINI_WRITER_MODEL || 'gemini-3.5-flash-lite' }}
-          BRIEFING_EDITION: ${{ inputs.edition || 'auto' }}
+          BRIEFING_EDITION: ${{ github.event_name == 'schedule' && github.event.schedule == '37 1 * * *' && 'morning' || github.event_name == 'schedule' && github.event.schedule == '37 11 * * *' && 'evening' || inputs.edition || 'auto' }}
         run: python scripts/generate_briefing.py
 
       - name: Commit and push updated briefing pages
