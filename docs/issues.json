@@ -1,5 +1,21 @@
 [
   {
+    "id": "2026-12-26_morning",
+    "date": "2026-12-26",
+    "edition": "morning",
+    "edition_cn": "早报",
+    "filename": "2026-12-26_morning.html",
+    "headline": "全球深度简报：中美芯片博弈升级与欧亚地缘震荡",
+    "tags": [
+      "圣诞停火结束",
+      "芯片出口管制",
+      "AI增速背离",
+      "国之瑰宝回归",
+      "NBA圣诞大战"
+    ],
+    "sort_key": "2026-12-26_1"
+  },
+  {
     "id": "2026-12-25_evening",
     "date": "2026-12-25",
     "edition": "evening",
