@@ -1,5 +1,21 @@
 [
   {
+    "id": "2026-12-26_evening",
+    "date": "2026-12-26",
+    "edition": "evening",
+    "edition_cn": "晚报",
+    "filename": "2026-12-26_evening.html",
+    "headline": "全球晚报：美拟签芯片法案引发贸易战警报，俄乌战事重启与地缘多点震荡",
+    "tags": [
+      "圣诞停火结束",
+      "芯片出口法案",
+      "AI人才与撤退",
+      "适度宽松货币",
+      "NBA历史时刻"
+    ],
+    "sort_key": "2026-12-26_2"
+  },
+  {
     "id": "2026-12-26_morning",
     "date": "2026-12-26",
     "edition": "morning",
