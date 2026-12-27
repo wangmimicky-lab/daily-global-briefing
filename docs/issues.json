@@ -1,5 +1,21 @@
 [
   {
+    "id": "2026-12-27_evening",
+    "date": "2026-12-27",
+    "edition": "evening",
+    "edition_cn": "晚报",
+    "filename": "2026-12-27_evening.html",
+    "headline": "中东战局骤紧与美国施压古巴：2026岁末地缘风暴与全球宏观变局",
+    "tags": [
+      "中东升级",
+      "芯片法案",
+      "网络安全",
+      "反腐风暴",
+      "百年争霸"
+    ],
+    "sort_key": "2026-12-27_2"
+  },
+  {
     "id": "2026-12-27_morning",
     "date": "2026-12-27",
     "edition": "morning",
