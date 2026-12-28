@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import html
+import json
 from typing import Any
 
 
@@ -513,10 +514,8 @@ def render_issue_html(briefing: dict[str, Any], meta: dict[str, str]) -> str:
 
 
 def render_index_html(issues: list[dict[str, Any]]) -> str:
-    """Render the homepage bookshelf (docs/index.html) showing latest issue + archive."""
+    """Render a clean, scalable bookshelf (docs/index.html) with date grouping, month filter, search & pagination."""
     latest_html = ""
-    archive_cards = []
-
     if issues:
         top = issues[0]
         tags = "".join(f'<span class="metric-pill">{_esc(t)}</span>' for t in top.get("tags", [])[:5])
@@ -527,27 +526,11 @@ def render_index_html(issues: list[dict[str, Any]]) -> str:
           <div class="hero-tags">{tags}</div>
           <a class="read-btn" href="issues/{_esc(top['filename'])}">立即阅读本期（约 30 分钟） →</a>
         </section>"""
-
-        for item in issues[1:]:
-            t_html = "".join(f'<span class="metric-pill">{_esc(t)}</span>' for t in item.get("tags", [])[:3])
-            archive_cards.append(
-                f"""          <a class="archive-card" href="issues/{_esc(item['filename'])}">
-            <div class="archive-meta">
-              <span class="edition-badge">{_esc(item['edition_cn'])}</span>
-              <span>{_esc(item['date'])}</span>
-            </div>
-            <div class="archive-title">{_esc(item['headline'])}</div>
-            <div class="archive-tags">{t_html}</div>
-          </a>"""
-            )
     else:
         latest_html = '<section class="hero-issue"><h2>暂无已发布的简报</h2><p>请前往 GitHub Actions 手动触发一次运行，或等待北京时间 10:00 / 20:00 自动生成。</p></section>'
 
-    archive_block = (
-        f'<div class="archive-grid">{chr(10).join(archive_cards)}</div>'
-        if archive_cards
-        else '<p style="color:var(--muted);font-size:0.9rem;">后续每天 10:00 与 20:00 自动归档的往期简报都会按时间倒序陈列在这里。</p>'
-    )
+    # Safely serialize issues for client-side filtering/grouping/pagination
+    issues_json_safe = json.dumps(issues, ensure_ascii=False).replace("</", "<\\/")
 
     return f"""<!DOCTYPE html>
 <html lang="zh-CN" data-theme="paper">
@@ -557,35 +540,88 @@ def render_index_html(issues: list[dict[str, Any]]) -> str:
 <title>全球深度简报 · 往期书架</title>
 <style>
 {BASE_CSS}
-  .shelf-wrap {{ max-width: 920px; margin: 0 auto; padding: 36px 20px 80px; }}
+  .shelf-wrap {{ max-width: 860px; margin: 0 auto; padding: 32px 20px 80px; }}
   .hero-issue {{
     background: var(--surface); border: 1px solid var(--border);
     border-top: 4px solid var(--accent); border-radius: 14px;
-    padding: 28px 30px; box-shadow: var(--shadow); margin-bottom: 36px;
+    padding: 26px 28px; box-shadow: var(--shadow); margin-bottom: 36px;
   }}
   .hero-issue h2 {{
-    font-family: var(--font-serif); font-size: 1.65rem; line-height: 1.38; margin: 4px 0 14px;
+    font-family: var(--font-serif); font-size: 1.58rem; line-height: 1.4; margin: 4px 0 14px;
   }}
   .hero-issue h2 a {{ color: inherit; text-decoration: none; }}
   .hero-issue h2 a:hover {{ color: var(--accent); }}
-  .hero-tags {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }}
+  .hero-tags {{ display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }}
   .read-btn {{
     display: inline-block; background: var(--accent); color: #fff;
-    text-decoration: none; padding: 10px 20px; border-radius: 999px;
-    font-size: 0.9rem; font-weight: 600;
+    text-decoration: none; padding: 9px 20px; border-radius: 999px;
+    font-size: 0.88rem; font-weight: 600;
   }}
   .read-btn:hover {{ opacity: 0.9; }}
-  .archive-grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 14px; }}
-  .archive-card {{
-    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-    padding: 18px 20px; text-decoration: none; color: inherit; box-shadow: var(--shadow);
-    display: flex; flex-direction: column; gap: 10px; transition: transform 0.15s ease;
+
+  /* Compact Archive Toolbar */
+  .archive-toolbar {{
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    margin-bottom: 18px;
   }}
-  .archive-card:hover {{ transform: translateY(-2px); border-color: var(--accent); }}
-  .archive-meta {{ display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); }}
-  .edition-badge {{ color: var(--accent); font-weight: 700; }}
-  .archive-title {{ font-weight: 700; font-size: 0.96rem; line-height: 1.5; }}
-  .archive-tags {{ display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }}
+  .search-input {{
+    flex: 1 1 220px; min-width: 180px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 7px 14px; border-radius: 999px; font-size: 0.85rem; font-family: inherit;
+    outline: none; transition: border-color 0.15s ease;
+  }}
+  .search-input:focus {{ border-color: var(--accent); }}
+  .month-select {{
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 7px 12px; border-radius: 999px; font-size: 0.82rem; font-family: inherit;
+    cursor: pointer; outline: none;
+  }}
+  .edition-tabs {{ display: inline-flex; gap: 4px; }}
+
+  /* Date-Grouped Compact Timeline List */
+  .day-list {{
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; box-shadow: var(--shadow);
+  }}
+  .day-row {{
+    display: grid; grid-template-columns: 126px minmax(0, 1fr);
+    gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--border);
+    align-items: start;
+  }}
+  .day-row:last-child {{ border-bottom: none; }}
+  .day-date {{
+    font-size: 0.84rem; font-weight: 700; color: var(--text);
+    padding-top: 3px; line-height: 1.4;
+  }}
+  .day-weekday {{
+    display: block; font-size: 0.74rem; font-weight: 400; color: var(--muted);
+  }}
+  .day-items {{ display: flex; flex-direction: column; gap: 8px; }}
+  .issue-link {{
+    display: flex; align-items: baseline; gap: 10px;
+    text-decoration: none; color: var(--text);
+    padding: 4px 8px; margin: -4px -8px; border-radius: 8px;
+    transition: background 0.12s ease, color 0.12s ease;
+    line-height: 1.5; font-size: 0.94rem;
+  }}
+  .issue-link:hover {{ background: var(--surface-soft); color: var(--accent); }}
+  .badge-morning, .badge-evening {{
+    flex-shrink: 0; font-size: 0.72rem; font-weight: 700;
+    padding: 1px 8px; border-radius: 999px; letter-spacing: 0.03em;
+  }}
+  .badge-morning {{ background: rgba(180, 83, 9, 0.12); color: var(--c-finance); }}
+  .badge-evening {{ background: rgba(29, 78, 137, 0.12); color: var(--c-world); }}
+  .issue-headline {{ font-weight: 500; }}
+  .empty-state {{
+    padding: 36px 20px; text-align: center; color: var(--muted); font-size: 0.9rem;
+  }}
+  .load-more-wrap {{ text-align: center; margin-top: 16px; }}
+  @media (max-width: 640px) {{
+    .day-row {{ grid-template-columns: 1fr; gap: 6px; padding: 14px 16px; }}
+    .day-weekday {{ display: inline; margin-left: 6px; }}
+    .hero-issue {{ padding: 20px 18px; }}
+    .hero-issue h2 {{ font-size: 1.35rem; }}
+  }}
 </style>
 </head>
 <body>
@@ -593,7 +629,7 @@ def render_index_html(issues: list[dict[str, Any]]) -> str:
     <div class="topbar-inner">
       <div class="brand">
         <span class="brand-title">全球深度简报</span>
-        <span class="brand-meta">每天 10:00 · 20:00 自动更新</span>
+        <span class="brand-meta">每天 10:00 · 20:00 准点更新</span>
       </div>
       <div class="controls">
         <button class="btn" id="toggle-theme">深色模式</button>
@@ -613,19 +649,169 @@ def render_index_html(issues: list[dict[str, Any]]) -> str:
 
     {latest_html}
 
-    <div class="section-head">
+    <div class="section-head" style="margin-top: 32px;">
       <h2>往期归档</h2>
-      <span class="section-hint">共 {len(issues)} 期</span>
+      <span class="section-hint" id="archive-count">共 {len(issues)} 期</span>
     </div>
-    {archive_block}
+
+    <div class="archive-toolbar">
+      <input type="search" id="search-input" class="search-input" placeholder="搜索往期标题或关键词…" />
+      <select id="month-select" class="month-select" aria-label="按月份筛选"></select>
+      <div class="edition-tabs" role="tablist" aria-label="期次筛选">
+        <button class="btn active" data-ed="all">全部</button>
+        <button class="btn" data-ed="morning">早报</button>
+        <button class="btn" data-ed="evening">晚报</button>
+      </div>
+    </div>
+
+    <div id="day-list" class="day-list"></div>
+    <div id="load-more-wrap" class="load-more-wrap"></div>
 
     <footer>
-      <span>由 GitHub Actions + Gemini API 自动驱动，电脑关机亦准时更新</span>
+      <span>由云端定时任务 + Gemini 自动驱动，电脑关机亦准时更新</span>
       <span>建议手机浏览器收藏本页</span>
     </footer>
   </main>
 
 <script>
+  const ALL_ISSUES = {issues_json_safe};
+  const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const PAGE_DAYS = 10;
+
+  let activeMonth = '';
+  let activeEdition = 'all';
+  let searchQuery = '';
+  let visibleDays = PAGE_DAYS;
+
+  const monthSelect = document.getElementById('month-select');
+  const searchInput = document.getElementById('search-input');
+  const dayListEl = document.getElementById('day-list');
+  const loadMoreEl = document.getElementById('load-more-wrap');
+  const countEl = document.getElementById('archive-count');
+
+  // Populate month dropdown (default to latest month so long archives stay compact)
+  const months = Array.from(new Set(ALL_ISSUES.map(i => (i.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+  if (months.length > 0) {{
+    activeMonth = months[0];
+    months.forEach(m => {{
+      const opt = document.createElement('option');
+      opt.value = m;
+      const [y, mo] = m.split('-');
+      opt.textContent = `${{y}}年${{parseInt(mo, 10)}}月`;
+      monthSelect.appendChild(opt);
+    }});
+    const allOpt = document.createElement('option');
+    allOpt.value = 'all';
+    allOpt.textContent = '全部月份';
+    monthSelect.appendChild(allOpt);
+    monthSelect.value = activeMonth;
+  }} else {{
+    const allOpt = document.createElement('option');
+    allOpt.value = 'all';
+    allOpt.textContent = '全部月份';
+    monthSelect.appendChild(allOpt);
+  }}
+
+  function escHtml(s) {{
+    return String(s || '').replace(/[&<>"']/g, c => ({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}}[c]));
+  }}
+
+  function formatDay(dateStr) {{
+    const parts = (dateStr || '').split('-').map(Number);
+    if (parts.length !== 3) return {{ md: dateStr, wk: '' }};
+    const d = new Date(parts[0], parts[1] - 1, parts[2]);
+    return {{
+      md: `${{parts[1]}}月${{parts[2]}}日`,
+      wk: `${{parts[0]}} · ${{WEEKDAYS[d.getDay()] || ''}}`
+    }};
+  }}
+
+  function renderArchive() {{
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = ALL_ISSUES.filter(item => {{
+      if (activeEdition !== 'all' && item.edition !== activeEdition) return false;
+      // When searching, search across all months; otherwise respect selected month
+      if (!q && activeMonth && activeMonth !== 'all' && !(item.date || '').startsWith(activeMonth)) return false;
+      if (q) {{
+        const hay = `${{item.headline || ''}} ${{(item.tags || []).join(' ')}} ${{item.date || ''}}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }}
+      return true;
+    }});
+
+    countEl.textContent = q || activeEdition !== 'all' || activeMonth !== 'all'
+      ? `匹配 ${{filtered.length}} 期（总计 ${{ALL_ISSUES.length}} 期）`
+      : `共 ${{ALL_ISSUES.length}} 期`;
+
+    if (filtered.length === 0) {{
+      dayListEl.innerHTML = '<div class="empty-state">没有找到符合条件的简报</div>';
+      loadMoreEl.innerHTML = '';
+      return;
+    }}
+
+    // Group by date descending
+    const dayMap = new Map();
+    for (const item of filtered) {{
+      const d = item.date || '未知日期';
+      if (!dayMap.has(d)) dayMap.set(d, []);
+      dayMap.get(d).push(item);
+    }}
+    const days = Array.from(dayMap.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+    const shownDays = days.slice(0, visibleDays);
+
+    dayListEl.innerHTML = shownDays.map(([dateStr, items]) => {{
+      // Sort morning first, evening second (or evening first? Evening on top shows latest first)
+      items.sort((a, b) => (b.edition === 'evening' ? 1 : 0) - (a.edition === 'evening' ? 1 : 0));
+      const f = formatDay(dateStr);
+      const linksHtml = items.map(it => {{
+        const badgeCls = it.edition === 'evening' ? 'badge-evening' : 'badge-morning';
+        return `<a class="issue-link" href="issues/${{escHtml(it.filename)}}">
+          <span class="${{badgeCls}}">${{escHtml(it.edition_cn || (it.edition === 'evening' ? '晚报' : '早报'))}}</span>
+          <span class="issue-headline">${{escHtml(it.headline)}}</span>
+        </a>`;
+      }}).join('');
+      return `<div class="day-row">
+        <div class="day-date">${{escHtml(f.md)}}<span class="day-weekday">${{escHtml(f.wk)}}</span></div>
+        <div class="day-items">${{linksHtml}}</div>
+      </div>`;
+    }}).join('');
+
+    const remaining = days.length - shownDays.length;
+    if (remaining > 0) {{
+      loadMoreEl.innerHTML = `<button class="btn" id="load-more-btn">展开更早日期（还有 ${{remaining}} 天）</button>`;
+      document.getElementById('load-more-btn').addEventListener('click', () => {{
+        visibleDays += PAGE_DAYS;
+        renderArchive();
+      }});
+    }} else {{
+      loadMoreEl.innerHTML = '';
+    }}
+  }}
+
+  monthSelect.addEventListener('change', () => {{
+    activeMonth = monthSelect.value;
+    visibleDays = PAGE_DAYS;
+    renderArchive();
+  }});
+
+  searchInput.addEventListener('input', () => {{
+    searchQuery = searchInput.value;
+    visibleDays = PAGE_DAYS;
+    renderArchive();
+  }});
+
+  document.querySelectorAll('[data-ed]').forEach(btn => {{
+    btn.addEventListener('click', () => {{
+      document.querySelectorAll('[data-ed]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeEdition = btn.getAttribute('data-ed');
+      visibleDays = PAGE_DAYS;
+      renderArchive();
+    }});
+  }});
+
+  renderArchive();
+
   const savedTheme = localStorage.getItem('briefing-theme');
   if (savedTheme) {{
     document.documentElement.setAttribute('data-theme', savedTheme);
