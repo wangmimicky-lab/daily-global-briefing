@@ -1,5 +1,21 @@
 [
   {
+    "id": "2026-12-28_morning",
+    "date": "2026-12-28",
+    "edition": "morning",
+    "edition_cn": "早报",
+    "filename": "2026-12-28_morning.html",
+    "headline": "特朗普拒绝签署AI芯片法案与美联储交锋，全球地缘经济迎2026年终大变局",
+    "tags": [
+      "AI芯片免签",
+      "美联储对峙",
+      "芯片走私案",
+      "人工智能法",
+      "英超争冠"
+    ],
+    "sort_key": "2026-12-28_1"
+  },
+  {
     "id": "2026-12-27_evening",
     "date": "2026-12-27",
     "edition": "evening",
