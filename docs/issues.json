@@ -1,5 +1,21 @@
 [
   {
+    "id": "2026-12-30_evening",
+    "date": "2026-12-30",
+    "edition": "evening",
+    "edition_cn": "晚报",
+    "filename": "2026-12-30_evening.html",
+    "headline": "特朗普突袭古巴引发全球震荡，俄乌战火未熄，AI技术窃密风波再起",
+    "tags": [
+      "美军突袭古巴",
+      "美联储纪要",
+      "Gemini代码失窃",
+      "反腐与外交",
+      "NBA重磅交易"
+    ],
+    "sort_key": "2026-12-30_2"
+  },
+  {
     "id": "2026-12-30_morning",
     "date": "2026-12-30",
     "edition": "morning",
