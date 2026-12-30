@@ -1,5 +1,21 @@
 [
   {
+    "id": "2026-12-30_morning",
+    "date": "2026-12-30",
+    "edition": "morning",
+    "edition_cn": "早报",
+    "filename": "2026-12-30_morning.html",
+    "headline": "美军空袭古巴震动大西洋同盟；谷歌遭遇AI代码泄露与美股遭遇死亡交叉",
+    "tags": [
+      "联合国紧急会议",
+      "美股死亡交叉",
+      "Gemini代码泄露",
+      "政策与航空新高",
+      "NBA重磅交易"
+    ],
+    "sort_key": "2026-12-30_1"
+  },
+  {
     "id": "2026-12-29_evening",
     "date": "2026-12-29",
     "edition": "evening",
