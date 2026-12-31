@@ -1,5 +1,21 @@
 [
   {
+    "id": "2026-12-31_evening",
+    "date": "2026-12-31",
+    "edition": "evening",
+    "edition_cn": "晚报",
+    "filename": "2026-12-31_evening.html",
+    "headline": "华盛顿连出重拳锁死中美汽车与精铜供应链，美联储会议纪要释放鹰派信号引市场巨震",
+    "tags": [
+      "汽车禁令15年",
+      "油价飙升6%",
+      "Gemini 4代码失窃",
+      "GDP增长4.6%",
+      "大学橄榄球CFP"
+    ],
+    "sort_key": "2026-12-31_2"
+  },
+  {
     "id": "2026-12-31_morning",
     "date": "2026-12-31",
     "edition": "morning",
