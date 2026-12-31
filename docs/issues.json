@@ -1,5 +1,21 @@
 [
   {
+    "id": "2026-12-31_morning",
+    "date": "2026-12-31",
+    "edition": "morning",
+    "edition_cn": "早报",
+    "filename": "2026-12-31_morning.html",
+    "headline": "跨年停火下的地缘博弈：美对古巴打击引发全球连锁反应",
+    "tags": [
+      "俄乌新年停火",
+      "美联储鹰派",
+      "Gemini泄露",
+      "经济稳增长",
+      "CFP季后赛"
+    ],
+    "sort_key": "2026-12-31_1"
+  },
+  {
     "id": "2026-12-30_evening",
     "date": "2026-12-30",
     "edition": "evening",
