@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper" data-size="md">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>全球深度简报 · 2027-01-01 晚报</title>
+<style>
+
+  :root {
+    --bg: #FAF8F5;
+    --surface: #FFFFFF;
+    --surface-soft: #F3EFE8;
+    --text: #1F2328;
+    --text-secondary: #4B5563;
+    --muted: #6B7280;
+    --border: #E6E0D6;
+    --accent: #9A2A2A;
+    --accent-soft: #FBF1F1;
+    --shadow: 0 2px 12px rgba(25, 20, 15, 0.04);
+    --c-world: #1D4E89;
+    --c-finance: #B45309;
+    --c-tech: #6D28D9;
+    --c-china: #B91C1C;
+    --c-sports: #047857;
+    --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    --font-serif: "Songti SC", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
+    --base-size: 16px;
+  }
+  [data-theme="dark"] {
+    --bg: #141619;
+    --surface: #1C1F24;
+    --surface-soft: #23272E;
+    --text: #E6E8EB;
+    --text-secondary: #B8C0CC;
+    --muted: #8B95A5;
+    --border: #2C313A;
+    --accent: #E06C6C;
+    --accent-soft: rgba(224, 108, 108, 0.12);
+    --shadow: 0 2px 16px rgba(0, 0, 0, 0.28);
+    --c-world: #60A5FA;
+    --c-finance: #FBBF24;
+    --c-tech: #A78BFA;
+    --c-china: #F87171;
+    --c-sports: #34D399;
+  }
+  [data-size="lg"] { --base-size: 18px; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; font-size: var(--base-size); }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--font-sans); line-height: 1.85;
+    -webkit-font-smoothing: antialiased;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  #progress-bar {
+    position: fixed; top: 0; left: 0; height: 3px; width: 0%;
+    background: var(--accent); z-index: 1000; transition: width 0.08s linear;
+  }
+  .topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 1120px; margin: 0 auto; padding: 12px 20px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: baseline; gap: 10px; }
+  .brand a { text-decoration: none; color: inherit; }
+  .brand-title {
+    font-family: var(--font-serif); font-weight: 700;
+    font-size: 1.05rem; letter-spacing: 0.06em; color: var(--text);
+  }
+  .brand-meta { font-size: 0.78rem; color: var(--muted); }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    appearance: none; border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-secondary); font-size: 0.78rem; padding: 6px 12px;
+    border-radius: 999px; cursor: pointer; transition: all 0.15s ease;
+    font-family: inherit; text-decoration: none; display: inline-flex; align-items: center;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .layout {
+    max-width: 1120px; margin: 0 auto; padding: 36px 20px 80px;
+    display: grid; grid-template-columns: 220px minmax(0, 760px); gap: 48px; align-items: start;
+  }
+  .toc {
+    position: sticky; top: 76px; font-size: 0.82rem;
+    border-right: 1px solid var(--border); padding-right: 20px;
+  }
+  .toc-label {
+    font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--muted); margin: 0 0 12px;
+  }
+  .toc ul { list-style: none; padding: 0; margin: 0; }
+  .toc li { margin-bottom: 6px; }
+  .toc a {
+    display: block; color: var(--text-secondary); text-decoration: none;
+    padding: 4px 8px; border-radius: 6px; border-left: 2px solid transparent;
+    transition: all 0.15s ease; line-height: 1.45;
+  }
+  .toc a:hover { color: var(--text); background: var(--surface-soft); }
+  .toc a.active {
+    color: var(--accent); border-left-color: var(--accent);
+    background: var(--accent-soft); font-weight: 600;
+  }
+  .toc-sub { padding-left: 12px !important; font-size: 0.78rem; color: var(--muted) !important; }
+  .masthead { border-bottom: 2px solid var(--text); padding-bottom: 24px; margin-bottom: 32px; }
+  .edition-kicker {
+    display: inline-block; font-size: 0.75rem; font-weight: 700;
+    letter-spacing: 0.12em; color: var(--accent); margin-bottom: 8px;
+  }
+  .masthead h1 {
+    font-family: var(--font-serif); font-size: 2.05rem; line-height: 1.28;
+    margin: 0 0 12px; letter-spacing: 0.02em;
+  }
+  .masthead-meta { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.84rem; color: var(--muted); }
+  .section-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    border-bottom: 1px solid var(--border); padding-bottom: 10px; margin: 48px 0 22px; flex-wrap: wrap;
+  }
+  .section-head h2 { font-family: var(--font-serif); font-size: 1.38rem; margin: 0; }
+  .section-hint { font-size: 0.8rem; color: var(--muted); }
+  .radar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .radar-card {
+    background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--accent);
+    border-radius: 10px; padding: 14px 16px; text-decoration: none; color: inherit;
+    box-shadow: var(--shadow); transition: transform 0.15s ease, box-shadow 0.15s ease;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .radar-card:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.08); }
+  .radar-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .domain-tag { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; }
+  .metric-pill {
+    font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+    background: var(--surface-soft); color: var(--text-secondary); white-space: nowrap;
+  }
+  .radar-title { font-weight: 700; font-size: 0.92rem; line-height: 1.45; }
+  .radar-desc { font-size: 0.8rem; color: var(--muted); line-height: 1.5; }
+  .d-world { border-top-color: var(--c-world); } .d-world .domain-tag { color: var(--c-world); }
+  .d-finance { border-top-color: var(--c-finance); } .d-finance .domain-tag { color: var(--c-finance); }
+  .d-tech { border-top-color: var(--c-tech); } .d-tech .domain-tag { color: var(--c-tech); }
+  .d-china { border-top-color: var(--c-china); } .d-china .domain-tag { color: var(--c-china); }
+  .d-sports { border-top-color: var(--c-sports); } .d-sports .domain-tag { color: var(--c-sports); }
+  .deep-article {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 28px 30px; margin-bottom: 28px; box-shadow: var(--shadow);
+  }
+  .deep-kicker {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+    font-size: 0.76rem; font-weight: 700; color: var(--accent);
+  }
+  .deep-article h3 { font-family: var(--font-serif); font-size: 1.38rem; line-height: 1.4; margin: 0 0 16px; }
+  .summary-box {
+    background: var(--surface-soft); border-left: 3px solid var(--accent);
+    padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 0.92rem;
+    color: var(--text-secondary); margin-bottom: 20px;
+  }
+  .deep-sub {
+    margin: 20px 0 8px; font-size: 0.96rem; font-weight: 700; color: var(--text);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .deep-sub::before {
+    content: ""; display: inline-block; width: 6px; height: 6px;
+    border-radius: 50%; background: var(--accent);
+  }
+  .deep-article p { margin: 0 0 12px; color: var(--text-secondary); }
+  .deep-article ul { margin: 8px 0 14px; padding-left: 20px; color: var(--text-secondary); }
+  .deep-article li { margin-bottom: 8px; }
+  .watch-box {
+    margin-top: 18px; padding: 12px 16px; border-radius: 8px;
+    background: var(--accent-soft); font-size: 0.88rem; color: var(--text);
+  }
+  .watch-box strong { color: var(--accent); }
+  .filter-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+  .domain-block { margin-bottom: 28px; }
+  .domain-block.hidden { display: none; }
+  .domain-heading { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 1.08rem; font-weight: 700; }
+  .domain-dot { width: 10px; height: 10px; border-radius: 3px; }
+  .news-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 20px; margin-bottom: 12px; box-shadow: var(--shadow);
+  }
+  .news-card summary {
+    list-style: none; cursor: pointer; display: flex; justify-content: space-between;
+    align-items: flex-start; gap: 12px; font-weight: 700; font-size: 0.98rem; line-height: 1.5;
+  }
+  .news-card summary::-webkit-details-marker { display: none; }
+  .news-card summary::after {
+    content: "▾"; color: var(--muted); font-size: 0.9rem;
+    transition: transform 0.15s ease; flex-shrink: 0;
+  }
+  .news-card[open] summary::after { transform: rotate(180deg); }
+  .news-body {
+    margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+    font-size: 0.93rem; color: var(--text-secondary);
+  }
+  .news-body p { margin: 0 0 10px; }
+  .news-body p:last-child { margin-bottom: 0; }
+  .preview-box {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 4px solid var(--c-world); border-radius: 12px;
+    padding: 22px 26px; box-shadow: var(--shadow);
+  }
+  .preview-box ol { margin: 10px 0 0; padding-left: 20px; color: var(--text-secondary); }
+  .preview-box li { margin-bottom: 8px; }
+  footer {
+    margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--border);
+    font-size: 0.8rem; color: var(--muted); display: flex;
+    justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: 1fr; gap: 0; padding-top: 20px; }
+    .toc { display: none; }
+    .deep-article { padding: 20px 18px; }
+    .masthead h1 { font-size: 1.62rem; }
+  }
+
+</style>
+</head>
+<body>
+  <div id="progress-bar"></div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <a href="../index.html" class="brand-title">全球深度简报</a>
+        <span class="brand-meta">2027-01-01 · 晚报 20:00</span>
+      </div>
+      <div class="controls">
+        <a class="btn" href="../index.html">← 往期书架</a>
+        <button class="btn" id="toggle-collapse">全部折叠</button>
+        <button class="btn" id="toggle-size">字号：标准</button>
+        <button class="btn" id="toggle-theme">深色模式</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="toc" aria-label="目录">
+      <div class="toc-label">本期目录</div>
+      <ul>
+        <li><a href="#radar">一、卷首雷达速览</a></li>
+        <li><a href="#deep">二、今日深度专题</a></li>
+        <li><a href="#deep-1" class="toc-sub">专题1：美加车战与对华禁令</a></li>
+        <li><a href="#deep-2" class="toc-sub">专题2：最强厄尔尼诺冲击</a></li>
+        <li><a href="#deep-3" class="toc-sub">专题3：FAA战略入股AI</a></li>
+        <li><a href="#sections">三、五大领域要闻</a></li>
+        <li><a href="#sec-world" class="toc-sub">1. 国际局势</a></li>
+        <li><a href="#sec-finance" class="toc-sub">2. 财经市场</a></li>
+        <li><a href="#sec-tech" class="toc-sub">3. 科技 / AI</a></li>
+        <li><a href="#sec-china" class="toc-sub">4. 中国时政</a></li>
+        <li><a href="#sec-sports" class="toc-sub">5. 体育</a></li>
+        <li><a href="#preview">四、明早 10:00 早报前瞻</a></li>
+      </ul>
+    </nav>
+
+    <main>
+      <section class="masthead">
+        <span class="edition-kicker">EVENING BRIEFING · CLOUD EDITION</span>
+        <h1>2027全球新局：中美车战与美加贸易摩擦升级，恒大破产宣告中国地产旧时代终结</h1>
+        <div class="masthead-meta">
+          <span>📅 2027-01-01 晚报</span>
+          <span>⏱ 预计深度阅读：25–30 分钟</span>
+          <span>🌐 覆盖窗口：2027年01月01日 晚报 · 过去 12–24 小时全球动态（北京时间）</span>
+        </div>
+      </section>
+
+      <section id="radar">
+        <div class="section-head" style="margin-top: 0;">
+          <h2>一、卷首雷达：5 大核心信号</h2>
+          <span class="section-hint">点击卡片直达对应板块</span>
+        </div>
+        <div class="radar-grid">
+          <a class="radar-card d-world" href="#deep-1">
+            <div class="radar-top">
+              <span class="domain-tag">国际局势</span>
+              <span class="metric-pill">美加汽车关税增至35%</span>
+            </div>
+            <div class="radar-title">特朗普上调加拿大汽车关税引发北美贸易新战火</div>
+            <div class="radar-desc">白宫以国家安全为由将对加汽车关税提至35%，极大地冲击了北美汽车产业链的稳定。</div>
+          </a>
+          <a class="radar-card d-finance" href="#deep-2">
+            <div class="radar-top">
+              <span class="domain-tag">财经市场</span>
+              <span class="metric-pill">厄尔尼诺冲击</span>
+            </div>
+            <div class="radar-title">数十年来最强厄尔尼诺推高2027年全球食品与运费</div>
+            <div class="radar-desc">极端气候严重扰乱农作物生产及全球货运航线，推高食品价格与海运成本。</div>
+          </a>
+          <a class="radar-card d-tech" href="#deep-3">
+            <div class="radar-top">
+              <span class="domain-tag">科技 / AI</span>
+              <span class="metric-pill">FAA入股AI初创</span>
+            </div>
+            <div class="radar-title">美国联邦航空管理局战略入股AI航空初创企业</div>
+            <div class="radar-desc">FAA通过股权交易强化空管现代化改造，引发政府深度介入科技初创热潮。</div>
+          </a>
+          <a class="radar-card d-china" href="#sec-china">
+            <div class="radar-top">
+              <span class="domain-tag">中国时政</span>
+              <span class="metric-pill">恒大地产正式破产</span>
+            </div>
+            <div class="radar-title">广州法院宣告恒大地产破产，庞大地产帝国彻底瓦解</div>
+            <div class="radar-desc">继创始人许家印被判无期徒刑后，旗下核心地产被宣告破产，标志一个时代的终结。</div>
+          </a>
+          <a class="radar-card d-sports" href="#sec-sports">
+            <div class="radar-top">
+              <span class="domain-tag">体育</span>
+              <span class="metric-pill">猛虎加时绝杀乌鸦</span>
+            </div>
+            <div class="radar-title">辛辛那提猛虎加时力克巴尔的摩乌鸦锁定美联北区</div>
+            <div class="radar-desc">乔·伯罗狂揽410码与4次传球达阵，率队在加时赛完成惊天逆转。</div>
+          </a>
+        </div>
+      </section>
+
+      <section id="deep">
+        <div class="section-head">
+          <h2>二、今日深度专题</h2>
+          <span class="section-hint">约 15 分钟 · 聚焦最具长期影响力的核心事件</span>
+        </div>
+        <article class="deep-article" id="deep-1">
+          <div class="deep-kicker">深度专题 01 ｜ 全球贸易 × 地缘经济</div>
+          <h3>特朗普政府挥舞关税与立法大棒：重塑北美汽车供应链与对华脱钩</h3>
+          <div class="summary-box"><strong>核心提炼：</strong>2027年元旦伊始，华盛顿在汽车产业掀起双重惊涛骇浪：不仅签署立法将中国汽车彻底逐出美国市场至2042年，更闪电将加拿大汽车关税推高至35%。这一系列激进的保护主义政策，标志着美国正通过国家安全工具全面重构全球第二大汽车市场的准入规则。</div>
+          <div class="deep-sub">核心事实</div>
+          <p>白宫于2026年底至2027年元旦前夕正式签署立法，全面禁止中国汽车进入美国市场，华盛顿方面声称此举旨在保护美国本土汽车工业免受‘灭绝级’威胁，防范所谓的国家安全与就业风险。</p>
+<p>与此同时，美方在2026年12月31日深夜至2027年1月1日期间宣布将针对加拿大的汽车关税大幅提升至35%，白宫公开指称此举是对加拿大削弱美国国家安全之行径的直接对等回应。</p>
+          <div class="deep-sub">背景脉络与动因</div>
+          <ul>
+<li>北美自由贸易框架下高度整合的汽车供应链在过去数十年里运转紧密，但随着美墨加协定（USMCA）履约压力及保护主义回潮，汽车原产地规则和跨国零部件流通频繁遭遇政治干预。</li>
+<li>此前美国对中国新能源车及智能汽车已实施过多轮遏制政策，此次直接通过立法实行全盘长期禁售，并将打击范围扩大至传统盟友加拿大，显示出美国经贸政策的单边色彩已达新峰值。</li>
+</ul>
+          <div class="deep-sub">深层连锁反应</div>
+          <ul>
+<li>对加拿大汽车关税的飙升直接威胁到北美庞大汽车产业集群的成本结构与交付周期，迫使加方与车企重新评估对美出口布局，加剧北美双边贸易摩擦。</li>
+<li>中国车企出海受阻将进一步加速其向欧洲、拉美及东南亚等非美市场的战略转场，而全球汽车产业链的‘阵营化’与‘脱钩化’趋势正走向深水区。</li>
+</ul>
+          <div class="watch-box"><strong>后续观察点：</strong>关注加拿大政府随后的报复性关税清单以及北美主要车企的产能重组财报预警。</div>
+        </article>
+        <article class="deep-article" id="deep-2">
+          <div class="deep-kicker">深度专题 02 ｜ 宏观经济 × 气候危机</div>
+          <h3>2027宏观灰犀牛：数十年最强厄尔尼诺引爆全球食品与航运通胀</h3>
+          <div class="summary-box"><strong>核心提炼：</strong>气象与经济数据显示，自1950年以来最强烈的厄尔尼诺现象正在全面侵袭2027年全球宏观经济。极端天气引发的干旱与暴雨不仅导致加州等地灾害频发、延误公共活动，更直接对全球农产品供应链与货运航线造成系统性破坏，推高粮价与海运成本。</div>
+          <div class="deep-sub">核心事实</div>
+          <p>根据气象与金融机构的最新预警，自1950年以来威力最猛烈的厄尔尼诺现象在2027年初正式显现其宏观破坏力，大范围极端天气正严重打击主要产粮区的作物生产。</p>
+<p>与此同时，罕见的强降雨和气象灾害已开始严重扰乱全球物流大动脉，如美国加州等地因持续暴雨和洪水威胁，甚至迫使罗丝帕雷德（Rose Parade）等传统大型活动延期。</p>
+          <div class="deep-sub">背景脉络与动因</div>
+          <ul>
+<li>气候变迁与厄尔尼诺周期的叠加，使得全球大宗商品供应链在经历过去几年的地缘冲突后，再次脆弱地暴露在自然之力的冲击之下。</li>
+<li>航运业在经历红海危机等一系列地缘瓶颈后，2027年又不得不因气候导致的航道受阻、运力紧张而面临新一轮运费飙升的财务压力。</li>
+</ul>
+          <div class="deep-sub">深层连锁反应</div>
+          <ul>
+<li>全球食品价格通胀预期再度升温，直接侵蚀各国消费者的购买力，并对正处于降息周期或通胀回落期的全球央行货币政策形成掣肘。</li>
+<li>海运成本的刚性上涨将进一步传导至终端制造品零售价，对依赖全球化分工的跨国企业供应链利润率构成实质性挤压。</li>
+</ul>
+          <div class="watch-box"><strong>后续观察点：</strong>重点监测南美、北美主要农业出口国的气象变化及国际粮农组织（FAO）最新的农产品价格指数波动。</div>
+        </article>
+        <article class="deep-article" id="deep-3">
+          <div class="deep-kicker">深度专题 03 ｜ 科技产业 × 政府治理</div>
+          <h3>国家资本下场：FAA突击入股AI空管初创折射的科技治理新范式</h3>
+          <div class="summary-box"><strong>核心提炼：</strong>美国联邦航空管理局（FAA）在2027年元旦前夕与人工智能航空初创公司Air Space Intelligence达成开创性协议，FAA不仅锁定技术服务合作，更通过交易获取高达10%的股权。此举标志着美国政府正在改变传统的纯采购模式，通过直接资本介入来加速关键公共基础设施的AI现代化转型。</div>
+          <div class="deep-sub">核心事实</div>
+          <p>美国联邦航空管理局（FAA）在2026年12月31日结束前夕宣布，已与航空AI初创企业Air Space Intelligence达成了一项里程碑式的协议，FAA在采购其空管优化技术的同时，获得了该公司最高可达10%的股权。</p>
+<p>此项交易是美国联邦政府在AI浪潮下少有的直接股权投资行为，旨在借助前沿算法彻底重组错综复杂的美国空中交通管理系统，应对日益沉重的民航基础设施负荷。</p>
+          <div class="deep-sub">背景脉络与动因</div>
+          <ul>
+<li>长期以来，美国政府部门在采购私营科技公司产品时多采用传统的商业合同或外包形式，极少直接涉足股权投资。</li>
+<li>近年来美国航空系统频现延误与基础设施老旧问题，而以生成式AI和复杂系统优化为代表的前沿科技展现出重构传统工业的巨大潜力，迫使监管部门采取更具侵略性的深度合作姿态。</li>
+</ul>
+          <div class="deep-sub">深层连锁反应</div>
+          <ul>
+<li>这一开创性先例可能在华盛顿引发示范效应，促使更多关键基础设施部门（如能源、交通、国防）通过股权纽带深度绑定硬核科技初创公司。</li>
+<li>加深了公共部门与私营AI独角兽之间的利益共生关系，同时也引发了外界关于政府采购中公平竞争与国家资本边界的讨论。</li>
+</ul>
+          <div class="watch-box"><strong>后续观察点：</strong>观察国会及其他联邦监管机构对这种‘政府入股科技新贵’模式的后续立法审查与跟进动向。</div>
+        </article>
+      </section>
+
+      <section id="sections">
+        <div class="section-head">
+          <h2>三、五大领域分版要闻</h2>
+          <span class="section-hint">约 12 分钟 · 支持按领域筛选与点击折叠</span>
+        </div>
+
+        <div class="filter-bar" role="tablist" aria-label="领域筛选">
+          <button class="btn active" data-filter="all">全部领域</button>
+          <button class="btn" data-filter="world">国际局势</button>
+          <button class="btn" data-filter="finance">财经市场</button>
+          <button class="btn" data-filter="tech">科技 / AI</button>
+          <button class="btn" data-filter="china">中国时政</button>
+          <button class="btn" data-filter="sports">体育</button>
+        </div>
+
+        <div class="domain-block" id="sec-world" data-domain="world">
+          <h3 class="domain-heading"><span class="domain-dot" style="background:var(--c-world)"></span>1. 国际局势</h3>
+          <details class="news-card" open>
+            <summary>印控克什米尔Gurez山谷突发严重雪崩，致40余人遇难数十人失踪</summary>
+            <div class="news-body">
+              <p>当地时间2027年1月1日，印控克什米尔偏远地区的Gurez山谷发生大规模雪崩，多个村庄被积雪掩埋。搜救工作已进入第二日，目前确认的遇难人数已超过40人，且仍有数十人失踪。</p>
+<p>由于当地正值严冬，天气条件极其恶劣，搜救队伍在极端低温和暴雪中推进遗体搜寻与幸存者营救面临巨大阻力，预计最终死亡人数恐进一步上升。</p>
+            </div>
+          </details>
+          <details class="news-card" open>
+            <summary>古巴局势持续紧张：劳尔·卡斯特罗誓言克服困难，特朗普称所有选项在桌</summary>
+            <div class="news-body">
+              <p>面对美国近期的军事打击与政治施压，古巴领导人劳尔·卡斯特罗于2027年元旦公开表示，古巴绝不屈服，将坚决“克服一切障碍”。此前，美国总统特朗普公开表示期待卡斯特罗家族离开古巴，并重申针对哈瓦那的“所有选项都保留在桌面上”。</p>
+<p>BBC记者从哈瓦那街头实地发回报道称，在经历了一系列美国空袭与经济封锁后，当前古巴正面临数十年以来最艰难的内外部环境，但哈瓦那方面同时表示愿意就主权和国际法尊严展开“严肃”对话。</p>
+            </div>
+          </details>
+          <details class="news-card" open>
+            <summary>英国“无烟一代”划时代新法案正式生效：全面禁止向2009年后出生者售烟</summary>
+            <div class="news-body">
+              <p>英国一项具有全球里程碑意义的公共卫生法律于2027年1月1日起正式生效。根据新规，任何在2009年1月1日及之后出生的年轻人在成年后将永远无法在英国合法购买香烟及任何烟草制品。</p>
+<p>英国政府旨在通过这一创新的“终身禁烟令”逐步培育出完全无烟的年轻一代，大幅降低未来数十年国民因吸烟引发的公共医疗系统负担。</p>
+            </div>
+          </details>
+        </div>
+        <div class="domain-block" id="sec-finance" data-domain="finance">
+          <h3 class="domain-heading"><span class="domain-dot" style="background:var(--c-finance)"></span>2. 财经市场</h3>
+          <details class="news-card" open>
+            <summary>英国能源价格上限元旦陡增26%，千万家庭面临寒冬暖气账单压力</summary>
+            <div class="news-body">
+              <p>伴随2027年新年钟声敲响，英国天然气与电力价格上限骤然跃升26%。正值严冬气温骤降之际，数以千万计的英国家庭遭遇能源账单成本的显着跳涨，再次引发社会对国家能源安全与生活成本危机的高度焦虑。</p>
+<p>尽管英国政府同步推出了针对约2000万家庭发放100英镑补贴的纾困举措，但在化石燃料成本波动与电网维持系统高昂开支的背景下，英国国内关于能源保供与民生负担的辩论愈演愈烈。</p>
+            </div>
+          </details>
+          <details class="news-card" open>
+            <summary>红海地缘政治持续恶化：沙特联军证实胡塞武装在曼德海峡部署水雷</summary>
+            <div class="news-body">
+              <p>据沙特阿拉伯军方及联军发言人通告，联军在红海南部关键石油咽喉要道及航运 choke point 发现并成功清除了由也门胡塞武装最新部署的26枚海军水雷。</p>
+<p>这一险情再次敲响了国际能源航运安全的警钟。尽管此前多方致力于红海护航，但胡塞武装在关键航道布设水雷的举动，直接威胁到全球原油与液化天然气运输动脉的安全，令2027年全球能源供应链前景蒙上阴影。</p>
+            </div>
+          </details>
+          <details class="news-card" open>
+            <summary>Bet365创始人丹妮丝·科茨斩获2.76亿英镑巨额薪酬，公司利润腰斩</summary>
+            <div class="news-body">
+              <p>博彩巨头Bet365发布最新财报显示，公司创始人兼联席CEO丹妮丝·科茨（Denise Coates）在截至最新的财政年度中再度获得高达2.76亿英镑的天价薪酬与分红 payout。</p>
+<p>然而与高管的巨额个人收入形成鲜明对比的是，受市场竞争与监管环境趋严影响，Bet365年度整体利润大跌约50%，引发了投资者与市场舆论对于博彩业高管薪酬合理性及其盈利拐点的持续审视。</p>
+            </div>
+          </details>
+        </div>
+        <div class="domain-block" id="sec-tech" data-domain="tech">
+          <h3 class="domain-heading"><span class="domain-dot" style="background:var(--c-tech)"></span>3. 科技 / AI</h3>
+          <details class="news-card" open>
+            <summary>美股预测市场再受重创：特朗普正式签署法案禁售涉及战争与死亡的博彩合约</summary>
+            <div class="news-body">
+              <p>白宫于2026年12月30日深夜宣布，总统已正式签署一项全新立法，大幅扩大并收紧了商品期货交易委员会（CFTC）监管下的预测市场（如Kalshi和Polymarket）的合规边界。</p>
+<p>新法案明确禁止任何涉及“战争、暴力冲突与人类死亡”等敏感地缘事件的预测合约交易。此举旨在遏制将地缘灾难金融化、娱乐化的投机热潮，对近年来野蛮生长的预测金融衍生品市场施加了强力监管刹车。</p>
+            </div>
+          </details>
+          <details class="news-card" open>
+            <summary>面向青少年安全：Snapchat与美国多州达成和解将强制实施90分钟防沉迷限时</summary>
+            <div class="news-body">
+              <p>社交媒体巨头Snapchat在2026年末与美国多州总检察长达成重磅儿童安全集体和解协议。根据协议，Snapchat将从2027年起在全美范围内对青少年用户实施严格的每日90分钟使用时间上限、夜间使用限制，并赋予家长对算法推荐流的更大控制权。</p>
+<p>这是美国各州政府联合对大型社交软件算法成瘾机制发起诉讼并斩获实质性成果的关键一步，标志着科技巨头在青少年隐私保护和数字健康上面临的合规约束进入硬约束时代。</p>
+            </div>
+          </details>
+          <details class="news-card" open>
+            <summary>AI生成‘异类数学’突破人类认知边界，2026全年催生近190家新独角兽</summary>
+            <div class="news-body">
+              <p>据TechCrunch科技产业年度盘点，在人工智能狂潮推动下，2026年全球创投市场疯狂催生了近190家全新独角兽企业，其中绝大多数直接受益于AI基础设施与大模型应用红利。</p>
+<p>更为引人注目的是，学术界与实验室报告显示，当前最前沿的AI模型已开始自主推导出连顶尖数学专家都感到‘极其陌生且匪夷所思’的新数学定理与结构，预示着人工智能正从模仿人类知识向独立生成非直观科学原理的全新阶段跨越。</p>
+            </div>
+          </details>
+        </div>
+        <div class="domain-block" id="sec-china" data-domain="china">
+          <h3 class="domain-heading"><span class="domain-dot" style="background:var(--c-china)"></span>4. 中国时政</h3>
+          <details class="news-card" open>
+            <summary>广州法院依法宣告恒大地产破产：许家印无期徒刑后地产帝国迎来彻底瓦解</summary>
+            <div class="news-body">
+              <p>继2026年8月集团创始人许家印被深圳法院一审判处无期徒刑之后，中国房地产巨头恒大集团的核心资产再遭法律清算。广州法院于2027年元旦前夕正式宣告旗下恒大地产破产。</p>
+<p>这一司法宣告具有强烈的象征意义，标志着过去二十年中国房地产高杠杆、野蛮扩张模式孕育的超级债务帝国最终走完了解体程序，也为中国房地产行业的历史性风险出清画上了阶段性的句号。</p>
+            </div>
+          </details>
+          <details class="news-card" open>
+            <summary>中国国家主席习近平发表2027年新年贺词：对台论述调整引发海外汉学家热议</summary>
+            <div class="news-body">
+              <p>中国国家主席习近平于2026年12月31日晚发表了2027年新年贺词，系统回顾了过去一年中国在积极参与国际外交事务中所发挥的重要作用，并特别谈及两岸关系。</p>
+<p>海外观察家与学者注意到，在今年的对台论述中，官方不再使用“统一大势不可阻挡”等强硬表述，而是转为呼吁广大台湾同胞共同参与民族复兴与“和平发展大业”。多位学者分析认为，这一微调体现出北京对台政策在维持战略定力的同时，论述基调呈现出更为务实与柔性的倾向。</p>
+            </div>
+          </details>
+          <details class="news-card" open>
+            <summary>美方正式立法将中国车企逐出美国市场：北京批驳保护主义并警示摩擦升级</summary>
+            <div class="news-body">
+              <p>针对美国国会与白宫在2026年底正式签署并生效的“禁止中国汽车在美销售至2042年”的极端贸易保护法案，中国商务部与外交部门于2027年元旦做出严正回应。</p>
+<p>北京严厉批驳美国此举是典型的泛安全化与贸易保护主义行径，警告其企图通过行政和立法垄断来扼杀公平竞争的做法，不仅将彻底关死中国新能源车企赴美的大门，更将进一步毒化中美两国的经贸与大国关系氛围。</p>
+            </div>
+          </details>
+        </div>
+        <div class="domain-block" id="sec-sports" data-domain="sports">
+          <h3 class="domain-heading"><span class="domain-dot" style="background:var(--c-sports)"></span>5. 体育</h3>
+          <details class="news-card" open>
+            <summary>NFL常规赛高潮迭起：乔·伯罗率辛辛那提猛虎加时绝杀乌鸦锁定美联北区</summary>
+            <div class="news-body">
+              <p>在2026-2027赛季NFL美联北区的焦点决战中，辛辛那提猛虎队四分卫乔·伯罗（Joe Burrow）打出统治级表现，全场狂揽410码并送出4次传球达阵，率领球队在落后劣势下顽强追平，最终在加时赛完成惊天逆转，击败巴尔的摩乌鸦队。</p>
+<p>凭借这场荡气回肠的胜利，猛虎队成功夺得美联北区冠军头衔，锁定了自2022年以来的首张季后赛门票，而乌鸦队则因第四节末段的致命掉球再次遗憾吞下苦果。</p>
+            </div>
+          </details>
+          <details class="news-card" open>
+            <summary>NBA重磅转会与伤病流言：波尔津吉斯拟放弃2000万美元买断金，追梦格林去向未决</summary>
+            <div class="news-body">
+              <p>据ESPN权威名记报道，效力于华盛顿奇才队的克里斯塔普斯·波尔津吉斯（Kristaps Porzingis）预计将放弃近2000万美元的薪资以达成买断协议，多支争冠球队正密切关注其后续动向。</p>
+<p>与此同时，老将德雷蒙德·格林（Draymond Green）在奇才队的未来也处于悬而未决的状态，其交易市场行情正在成为NBA交易窗口开启前的最大看点之一。</p>
+            </div>
+          </details>
+          <details class="news-card" open>
+            <summary>极端天气突袭欧洲与北美体坛：切尔滕纳姆赛马节元旦赛会因暴雨积水被迫取消</summary>
+            <div class="news-body">
+              <p>受2027年元旦前后肆虐的极端强降雨与风雪天气影响，英国传统赛马盛事——切尔滕纳姆（Cheltenham）售罄的全场4.6万名观众的新年首日赛会因赛道严重水logging（积水）而被迫紧急取消。</p>
+<p>无独有偶，北美加州等地的持续暴风雨也迫使包括罗丝帕雷德在内的大型户外活动延期。极端气候在2027年初对全球户外竞技体育赛程安排造成了全方位的现实冲击。</p>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section id="preview">
+        <div class="section-head">
+          <h2>四、明早 10:00 早报前瞻</h2>
+          <span class="section-hint">未来 10–14 小时重点追踪</span>
+        </div>
+        <div class="preview-box">
+          <strong>下期重点关注：</strong>
+          <ol>
+            <li><strong>美加关税战后续反应</strong>：密切关注加拿大联邦政府内阁针对美方35%汽车关税的反制措施及北美车企的供应链调整声明。</li>
+            <li><strong>红海地缘与原油市场开市</strong>：随着胡塞武装在曼德海峡布雷事件发酵，2027年首个交易日国际原油期货开盘对中东航运风险的定价反应。</li>
+            <li><strong>NFL季后赛对阵收官</strong>：随着猛虎等队锁定分区头衔，常规赛最后关头各支争夺季后赛边缘门票球队的终极对决结果。</li>
+          </ol>
+        </div>
+      </section>
+
+      <footer>
+        <span>全球深度简报 · 云端自动生成（每天 10:00 / 20:00 北京时间）</span>
+        <span>2027-01-01 晚报</span>
+      </footer>
+    </main>
+  </div>
+
+<script>
+  const savedTheme = localStorage.getItem('briefing-theme');
+  if (savedTheme) {
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    document.getElementById('toggle-theme').textContent = savedTheme === 'dark' ? '纸质模式' : '深色模式';
+  }
+  const savedSize = localStorage.getItem('briefing-size');
+  if (savedSize) {
+    document.documentElement.setAttribute('data-size', savedSize);
+    document.getElementById('toggle-size').textContent = savedSize === 'lg' ? '字号：偏大' : '字号：标准';
+  }
+
+  const progressBar = document.getElementById('progress-bar');
+  window.addEventListener('scroll', () => {
+    const h = document.documentElement;
+    const denom = Math.max(1, h.scrollHeight - h.clientHeight);
+    progressBar.style.width = Math.min(100, Math.max(0, (h.scrollTop / denom) * 100)) + '%';
+  }, { passive: true });
+
+  document.getElementById('toggle-theme').addEventListener('click', (e) => {
+    const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'paper' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('briefing-theme', next);
+    e.target.textContent = next === 'dark' ? '纸质模式' : '深色模式';
+  });
+
+  document.getElementById('toggle-size').addEventListener('click', (e) => {
+    const next = document.documentElement.getAttribute('data-size') === 'lg' ? 'md' : 'lg';
+    document.documentElement.setAttribute('data-size', next);
+    localStorage.setItem('briefing-size', next);
+    e.target.textContent = next === 'lg' ? '字号：偏大' : '字号：标准';
+  });
+
+  let allOpen = true;
+  document.getElementById('toggle-collapse').addEventListener('click', (e) => {
+    allOpen = !allOpen;
+    document.querySelectorAll('.news-card').forEach(d => d.open = allOpen);
+    e.target.textContent = allOpen ? '全部折叠' : '全部展开';
+  });
+
+  const filterBtns = document.querySelectorAll('[data-filter]');
+  const domainBlocks = document.querySelectorAll('.domain-block');
+  filterBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      filterBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const target = btn.getAttribute('data-filter');
+      domainBlocks.forEach(block => {
+        block.classList.toggle('hidden', target !== 'all' && block.getAttribute('data-domain') !== target);
+      });
+    });
+  });
+
+  const tocLinks = document.querySelectorAll('.toc a');
+  const observedIds = Array.from(tocLinks).map(a => a.getAttribute('href').slice(1));
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        tocLinks.forEach(a => a.classList.toggle('active', a.getAttribute('href') === '#' + entry.target.id));
+      }
+    });
+  }, { rootMargin: '-20% 0px -70% 0px' });
+  observedIds.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) observer.observe(el);
+  });
+</script>
+</body>
+</html>
